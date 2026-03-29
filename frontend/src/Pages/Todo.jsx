@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 const Todo = () => {
   const [task, setTask] = useState('');
-  const [priority, setPriority] = useState('Low');
+  const [priority, setPriority] = useState('Medium');
   const [todos, setTodos] = useState([]);
 
   // Editing State
@@ -11,6 +11,8 @@ const Todo = () => {
   const [editText, setEditText] = useState('');
 
   const priorities = ['Low', 'Medium', 'High'];
+
+
 
   // INSERTING TASK 
   const handleAddTask = async () => {
@@ -49,11 +51,11 @@ const Todo = () => {
     } else {
       // Temporary task for non-logged-in users
       const tempTask = {
-        _id: Date.now(), // generate unique id
+        todo_id: Date.now(), // generate unique id
         task,
         priority,
         is_completed: false,
-        createdAt: new Date().toLocaleString(),
+        created_at: new Date().toLocaleString(),
         temp: true, // mark as temporary
       };
       setTodos([tempTask, ...todos]);
@@ -85,9 +87,18 @@ const Todo = () => {
           }
         );
 
+
+
         if (data && data.data) {
-          setTodos(data.data);
+          const normalizedTodos = data.data.map(todo => ({
+            ...todo,
+            is_completed: todo.is_completed === 1,
+          }));
+
+          setTodos(normalizedTodos);
+          // setTodos(data.data);
         }
+
 
       } catch (err) {
         console.error("Failed to fetch tasks:", err);
@@ -100,7 +111,7 @@ const Todo = () => {
 
   // FETCH THE DETAIL OF THE TAKS USER WILL UPDATE
   const startEdit = (todo) => {
-    setEditingId(todo._id);
+    setEditingId(todo.todo_id);
     setEditText(todo.task);
   };
 
@@ -130,7 +141,7 @@ const Todo = () => {
       // Update state with returned updated task
       setTodos((prev) =>
         prev.map((todo) =>
-          todo._id === id ? data.data : todo
+          todo.todo_id === id ? data.data : todo
         )
       );
 
@@ -156,11 +167,10 @@ const Todo = () => {
         }
       );
 
-      console.log(data);
 
       if (data.message === "Task Deleted Successfully") {
         // Remove deleted task from state
-        setTodos((prev) => prev.filter((todo) => todo._id !== id));
+        setTodos((prev) => prev.filter((todo) => todo.todo_id !== id));
       } else {
         console.log(data.message || "Failed to delete task");
       }
@@ -176,7 +186,7 @@ const Todo = () => {
 
     // Update UI immediately
     setTodos(prev =>
-      prev.map(t => t._id === todo._id ? { ...t, is_completed: updatedStatus } : t)
+      prev.map(t => t.todo_id === todo.todo_id ? { ...t, is_completed: updatedStatus } : t)
     );
 
     const token = localStorage.getItem("token");
@@ -184,7 +194,7 @@ const Todo = () => {
 
     try {
       await axios.put(
-        `http://localhost:2102/task/update/${todo._id}`,
+        `http://localhost:2102/task/update/${todo.todo_id}`,
         { is_completed: updatedStatus },
         {
           withCredentials: true,
@@ -198,7 +208,7 @@ const Todo = () => {
       console.error("Failed to update task completion:", err.response?.data?.message || err);
       // Optionally, revert the UI change on failure
       setTodos(prev =>
-        prev.map(t => t._id === todo._id ? { ...t, is_completed: !updatedStatus } : t)
+        prev.map(t => t.todo_id === todo.todo_id ? { ...t, is_completed: !updatedStatus } : t)
       );
     }
   };
@@ -277,22 +287,23 @@ const Todo = () => {
           ) : (
             <div className="grid gap-4">
               {todos.map((todo) => (
-                <div key={todo._id} className="group flex items-center justify-between bg-white p-6 rounded-2xl border border-zinc-100/50 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] transition-all duration-500">
+                <div key={todo.todo_id} className="group flex items-center justify-between bg-white p-6 rounded-2xl border border-zinc-100/50 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] transition-all duration-500">
                   <div className="flex items-center gap-4 flex-1">
+
                     <button
                       onClick={() => toggleCompletion(todo)}
-                      className={`w-5 h-5 rounded-full border transition-all duration-500 hover:cursor-pointer flex items-center justify-center ${todo.is_completed ? "bg-zinc-900 border-zinc-900" : "border-zinc-200 hover:border-zinc-400"}`}
+                      className={`w-5 h-5 bg-white rounded-full border transition-all duration-500 hover:cursor-pointer flex items-center justify-center ${todo.is_completed ? "bg-zinc-900 border-zinc-900" : "border-zinc-200 hover:border-zinc-400"}`}
                     >
                       {todo.is_completed && <span className="w-1.5 h-1.5 bg-white rounded-full" />}
                     </button>
 
-                    {editingId === todo._id ? (
+                    {editingId === todo.todo_id ? (
                       <input
                         autoFocus
                         value={editText}
                         onChange={(e) => setEditText(e.target.value)}
-                        onBlur={() => handleUpdate(todo._id)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleUpdate(todo._id)}
+                        onBlur={() => handleUpdate(todo.todo_id)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleUpdate(todo.todo_id)}
                         className="flex-1 bg-transparent border-b border-zinc-900 focus:outline-none text-zinc-700 py-1"
                       />
                     ) : (
@@ -303,31 +314,32 @@ const Todo = () => {
                         >
                           {todo.task}
                         </span>
-                          <div className="flex items-center gap-3 mt-1">
-                            <span className="text-[8px] text-zinc-400 uppercase tracking-widest cursor-pointer">
-                              Added {new Date(todo.createdAt).toLocaleString(undefined, {
-                                dateStyle: 'medium',
-                                timeStyle: 'short',
-                              })}
-                            </span>
 
-                            <span
-                              className={`text-[7px] px-1.5 py-0.5 rounded-sm uppercase tracking-tighter font-bold cursor-pointer ${todo.priority === 'High'
-                                  ? 'bg-rose-50 text-rose-400'
-                                  : todo.priority === 'Medium'
-                                    ? 'bg-amber-50 text-amber-400'
-                                    : 'bg-zinc-50 text-zinc-400'
-                                }`}
-                            >
-                              {todo.priority}
-                            </span>
-                          </div>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-[8px] text-zinc-400 uppercase tracking-widest cursor-pointer">
+                            Added {new Date(todo.created_at).toLocaleString(undefined, {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            })}
+                          </span>
+
+                          <span
+                            className={`text-[7px] px-1.5 py-0.5 rounded-sm uppercase tracking-tighter font-bold cursor-pointer ${todo.priority === 'High'
+                              ? 'bg-rose-50 text-rose-400'
+                              : todo.priority === 'Medium'
+                                ? 'bg-amber-50 text-amber-400'
+                                : 'bg-zinc-50 text-zinc-400'
+                              }`}
+                          >
+                            {todo.priority}
+                          </span>
+                        </div>
                       </div>
                     )}
                   </div>
                   <div className="flex gap-4 opacity-0 group-hover:opacity-100 transition-all duration-300">
                     {/* <button className="text-[10px] uppercase tracking-[0.2em] text-zinc-400 hover:text-zinc-900">Archive</button> */}
-                    <button onClick={() => handleDelete(todo._id)} className="text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:text-rose-500 hover:cursor-pointer">Delete</button>
+                    <button onClick={() => handleDelete(todo.todo_id)} className="text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:text-rose-500 hover:cursor-pointer">Delete</button>
                   </div>
                 </div>
               ))}

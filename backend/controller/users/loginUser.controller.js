@@ -1,39 +1,48 @@
-// controllers/auth/login.js
-const userModel = require("../../model/user.model");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const poolCon = require("../../db/dbconn");
 require("dotenv").config();
 
-// User login function
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    // Validate input
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const user = await userModel.findOne({ email, isDeleted: false });
+    // Find user in MySQL (ignore deleted users)
+    const [rows] = await poolCon.execute(
+      `SELECT * FROM users WHERE email = ? AND isDeleted = 0`,
+      [email],
+    );
+
+    const user = rows[0];
+
     if (!user) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
+    // Compare password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
+    // Check JWT secret
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET not defined");
     }
 
+    // Generate token
     const token = jwt.sign(
-      { id: user._id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "7d" },
     );
 
-    // Set HttpOnly cookie (recommended)
+    // Set cookie
     res.cookie("jwt", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -41,11 +50,12 @@ const login = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
+    // Send response (same structure as register)
     res.status(200).json({
       message: "Login successful",
       user: {
-        id: user._id,
-        fullname: user.fullname, // fixed
+        id: user.id,
+        fullname: user.fullname,
         username: user.username,
         email: user.email,
         role: user.role,
@@ -57,4 +67,5 @@ const login = async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 };
+
 module.exports = login;

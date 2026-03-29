@@ -84,8 +84,8 @@ const HabitPage = () => {
                   </div>
                   <div className="grid grid-cols-7 gap-3 md:gap-4">
                     {habit.completed.map((done, idx) => (
-                      <button key={idx} className={`group/day relative flex flex-col items-center gap-4 py-6 rounded-3xl transition-all duration-700 border ${done ? 'bg-zinc-800 border-zinc-800 text-zinc-200' : 'bg-transparent border-zinc-100 text-zinc-300 hover:border-zinc-300'}`}>
-                        <span className={`text-[9px] font-mono tracking-tighter ${done ? 'text-zinc-500' : 'text-zinc-300'}`}>{days[idx]}</span>
+                      <button key={idx} className={`group/day relative flex flex-col items-center gap-1 py-1 rounded-3xl transition-all duration-700 border ${done ? 'bg-zinc-800 border-zinc-800 text-zinc-200' : 'bg-transparent border-zinc-100 text-zinc-300 hover:border-zinc-300'}`}>
+                        <span className={`text-[12px] font-mono tracking-tighter  ${done ? ' text-white' : 'text-zinc-300'}`}>{days[idx]}</span>
                         <div className={`w-1.5 h-1.5 rounded-full transition-all duration-700 ${done ? 'bg-zinc-400' : 'bg-zinc-100 group-hover/day:bg-zinc-200'}`} />
                         {done && <div className="absolute -top-1 -right-1 w-2 h-2 bg-zinc-400 rounded-full animate-pulse" />}
                       </button>

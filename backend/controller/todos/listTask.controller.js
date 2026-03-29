@@ -1,14 +1,16 @@
+const poolCon = require("../../db/dbconn");
 const Todo = require("../../model/task.model");
 
 const getTasks = async (req, res) => {
   try {
     const user_id = req.user.id; // Get the user ID from the authentication token (assuming JWT)
 
-    const tasks = await Todo.find({ user_id })
-      .select("task is_completed priority createdAt") // Keep _id so React can use it
-      .sort({ createdAt: -1 });  // Sort by date
+    const [rows] = await poolCon.execute(
+      `SELECT todo_id, task, is_completed, priority, created_at FROM lifeonedb.todo WHERE user_id = ? ORDER BY created_at DESC`,
+      [user_id],
+    );
 
-    if (tasks.length === 0) {
+    if (rows.length === 0) {
       return res.status(200).json({
         message: "No tasks found",
         data: [],
@@ -17,7 +19,7 @@ const getTasks = async (req, res) => {
 
     return res.status(200).json({
       message: "Tasks fetched successfully",
-      data: tasks,
+      data: rows,
     });
   } catch (error) {
     console.log(error);

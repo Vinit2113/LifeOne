@@ -1,70 +1,22 @@
-const mongoose = require("mongoose");
+const userTableQuery = `
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
 
-const userSchema = new mongoose.Schema(
-  {
-    fullname: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+    fullname VARCHAR(255) NOT NULL,
+    username VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
 
-    username: {
-      type: String,
-      required: true,
-      trim: true,
-      unique: true,
-    },
+    -- Role-based access
+    role ENUM('admin', 'user') DEFAULT 'user',
 
-    email: {
-      type: String,
-      required: true,
-      trim: true,
-      unique: true,
-    },
+    -- Soft delete fields
+    isDeleted BOOLEAN DEFAULT FALSE,
+    deletedAt DATETIME DEFAULT NULL,
 
-    password: {
-      type: String,
-      required: true,
-    },
+    -- Timestamps
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);`;
 
-    // ✅ Role-based access
-    role: {
-      type: String,
-      enum: ["admin", "user"],
-      default: "user",
-    },
-
-    // ✅ Soft delete fields
-    isDeleted: {
-      type: Boolean,
-      default: false,
-    },
-
-    deletedAt: {
-      type: Date,
-      default: null,
-    },
-
-    created_at: {
-      type: Date,
-      default: Date.now,
-    },
-  },
-  {
-    timestamps: true, // ✅ Automatically adds createdAt & updatedAt
-  },
-);
-
-module.exports = mongoose.model("User", userSchema);
-
-// const userTableQuery = `
-// CREATE TABLE users (
-//     id INT AUTO_INCREMENT PRIMARY KEY,
-//     fullname VARCHAR(200) NOT NULL,
-//     username VARCHAR(50) NOT NULL UNIQUE,
-//     email VARCHAR(100) NOT NULL UNIQUE,
-//     password_hash VARCHAR(255) NOT NULL,
-//     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-// );`;
-
-// module.exports = userTableQuery;
+module.exports = userTableQuery;

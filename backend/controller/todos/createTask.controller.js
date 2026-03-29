@@ -1,15 +1,10 @@
+const poolCon = require("../../db/dbconn");
 const Todo = require("../../model/task.model");
 
-/**
- * @desc    Create a new Todo task
- * @route   POST /api/tasks
- * @access  Private (requires authenticated user)
- */
 const createTask = async (req, res) => {
   try {
     // 1. Extract task details from request body
     let { task, is_completed, priority } = req.body;
-    console.log(task);
 
     const user_id = req.user.id; // assume user is authenticated and req.user exists
 
@@ -36,19 +31,31 @@ const createTask = async (req, res) => {
     is_completed = typeof is_completed === "boolean" ? is_completed : false;
 
     // 5. Create the task in the database
-    const newTask = new Todo({
-      task,
-      priority,
-      user_id, // Link the task to the logged-in user
-      is_completed: false,
-    });
+    const [result] = await poolCon.execute(
+      `INSERT INTO lifeonedb.todo(user_id, task, is_completed, priority) VALUES(?, ?, ?, ? )`,
+      [user_id, task, is_completed, priority],
+    );
 
-    await newTask.save();
+    // const [insertedRows] = await poolCon.execute(
+    //   "SELECT * FROM lifeonedb.todo WHERE todo_id = ?",
+    //   [result.insertId],
+    // );
+
+    // console.log(insertedRows[0]);
+
+    // console.log(result);
 
     // 6. Return success response with the created task
     return res.status(201).json({
       message: "Todo Created Successfully",
-      data: newTask,
+      data: {
+        todo_id: result.insertId,
+        user_id,
+        task,
+        is_completed,
+        created_at,
+        priority,
+      },
     });
   } catch (error) {
     // 7. Log error for debugging

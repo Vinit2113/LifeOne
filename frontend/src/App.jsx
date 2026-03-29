@@ -5,6 +5,7 @@ import HomePage from './Pages/HomePage'
 import LoginPage from './Pages/LoginPage'
 import SignupPage from './Pages/SignupPage'
 import Todo from './Pages/Todo'
+import HabitPage from './Pages/HabitPage'
 
 const App = () => {
   return (
@@ -18,7 +19,7 @@ const App = () => {
         <Route path='/signup' element={<SignupPage />} />
 
 
-        <Route path='/habits' element={<ConstructionPage featureName='The Habit' />} />
+        <Route path='/habits' element={<HabitPage  />} />
         <Route path='/journal' element={<ConstructionPage featureName='The Journal ' />} />
         <Route path='/diary' element={<ConstructionPage featureName='The Diary ' />} />
 

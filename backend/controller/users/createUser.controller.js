@@ -1,6 +1,6 @@
-const userModel = require("../../model/user.model");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const poolCon = require("../../db/dbconn");
 require("dotenv").config();
 
 const register = async (req, res) => {
@@ -11,47 +11,66 @@ const register = async (req, res) => {
       return res.status(400).json({ error: "All fields are required" });
     }
 
-    const existingUser = await userModel.findOne({ email });
+    // Check if user exists (including deleted ones)
+    const [rows] = await poolCon.execute(
+      `SELECT * FROM users WHERE username = ? OR email = ?`,
+      [username, email],
+    );
 
-    if (existingUser && !existingUser.isDeleted) {
-      // Active user already exists
+    let existingUser = rows[0];
+
+    if (existingUser && existingUser.isDeleted === 0) {
       return res.status(400).json({ error: "User already exists" });
     }
 
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    let user;
-    if (existingUser && existingUser.isDeleted) {
+    let userId;
+
+    if (existingUser && existingUser.isDeleted === 1) {
       // Reactivate deleted user
-      existingUser.fullname = fullname;
-      existingUser.username = username;
-      existingUser.password = hashedPassword;
-      existingUser.role = role || "user";
-      existingUser.isDeleted = false;
+      await poolCon.execute(
+        `UPDATE users 
+         SET fullname=?, username=?, email=?, password=?, role=?, isDeleted=0, deletedAt=NULL 
+         WHERE id=?`,
+        [
+          fullname,
+          username,
+          email,
+          hashedPassword,
+          role || "user",
+          existingUser.id,
+        ],
+      );
 
-      user = await existingUser.save();
+      userId = existingUser.id;
     } else {
       // Create new user
-      const newUser = new userModel({
-        fullname,
-        username,
-        email,
-        password: hashedPassword,
-        role: role || "user",
-      });
+      const [result] = await poolCon.execute(
+        `INSERT INTO users (fullname, username, email, password, role) 
+         VALUES (?, ?, ?, ?, ?)`,
+        [fullname, username, email, hashedPassword, role || "user"],
+      );
 
-      user = await newUser.save();
+      userId = result.insertId;
     }
 
-    // Generate JWT token
+    // Fetch user data
+    const [userRows] = await poolCon.execute(
+      `SELECT id, fullname, username, email, role FROM users WHERE id=?`,
+      [userId],
+    );
+
+    const user = userRows[0];
+
+    // Generate JWT
     const token = jwt.sign(
-      { id: user._id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "7d" },
     );
 
-    // Set HttpOnly cookie
+    // Set cookie
     res.cookie("jwt", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -59,18 +78,11 @@ const register = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-
     res.status(201).json({
       message: existingUser?.isDeleted
         ? "User reactivated successfully"
         : "User registered successfully",
-      user: {
-        id: user._id,
-        fullname: user.fullname,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-      },
+      user,
       token,
     });
   } catch (error) {

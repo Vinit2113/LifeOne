@@ -7,7 +7,7 @@ const port = process.env.PORT;
 
 const taskRoutes = require("./routes/task.routes");
 const userRoutes = require("./routes/user.routes");
-const connDB = require("./db/dbconn");
+
 
 app.use(express.json());
 app.use(cookieParser());
@@ -22,7 +22,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/user/", userRoutes);
 app.use("/task/", taskRoutes);
 
-connDB();
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
